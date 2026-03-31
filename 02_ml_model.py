@@ -54,7 +54,7 @@ os.makedirs(ML_MODELS_DIR, exist_ok=True)
 # e.g. ML_SYMBOLS = ["RELIANCE", "TCS", "HDFCBANK"]
 ML_SYMBOLS          = None           # None = all 50 stocks
 
-ML_FORECAST_DAYS    = 5              # predict next 5 trading days
+ML_FORECAST_DAYS    = 60             # 60 trading days ≈ 3 months (swing trade horizon)
 ARIMA_HISTORY_DAYS  = 756            # ~3 years
 PROPHET_HISTORY_DAYS= 1260           # ~5 years
 XGB_LAG_DAYS        = 20             # XGBoost uses last 20 days as features
@@ -69,7 +69,7 @@ RR_RATIO            = 2.0            # 1:2 risk-reward
 
 print("Configuration loaded.")
 print(f"  ML_SYMBOLS     : {ML_SYMBOLS if ML_SYMBOLS else 'ALL 50'}")
-print(f"  Forecast days  : {ML_FORECAST_DAYS}")
+print(f"  Forecast days  : {ML_FORECAST_DAYS}  (≈3 months swing trade horizon)")
 print(f"  Capital/trade  : ₹{CAPITAL * CAPITAL_PER_TRADE:,.0f}")
 
 
@@ -736,8 +736,14 @@ for symbol in ml_symbols:
             row[f"arima_d{d}"]    = round(float(fc.values[d-1]), 2)
             row[f"arima_d{d}_lo"] = round(float(ci[d-1][0]), 2)
             row[f"arima_d{d}_hi"] = round(float(ci[d-1][1]), 2)
+        # Add swing trade checkpoints
+        row["arima_w1"] = round(float(fc.values[min(4,  len(fc)-1)]), 2)   # 1 week
+        row["arima_w2"] = round(float(fc.values[min(9,  len(fc)-1)]), 2)   # 2 weeks
+        row["arima_m1"] = round(float(fc.values[min(19, len(fc)-1)]), 2)   # 1 month
+        row["arima_m2"] = round(float(fc.values[min(39, len(fc)-1)]), 2)   # 2 months
+        row["arima_m3"] = round(float(fc.values[min(59, len(fc)-1)]), 2)   # 3 months
         arima_rows.append(row)
-        print(f"done ({time.time()-t1:.1f}s)  D+1: ₹{fc.values[0]:.2f}")
+        print(f"done ({time.time()-t1:.1f}s)  D+1:₹{fc.values[0]:.2f}  1M:₹{fc.values[min(19,len(fc)-1)]:.2f}  3M:₹{fc.values[min(59,len(fc)-1)]:.2f}")
     else:
         print("SKIPPED (insufficient data)")
 
@@ -768,8 +774,13 @@ for symbol in ml_symbols:
             row[f"prophet_d{d}"]    = round(float(vals[d-1]), 2)
             row[f"prophet_d{d}_lo"] = round(float(lo[d-1]),   2)
             row[f"prophet_d{d}_hi"] = round(float(hi[d-1]),   2)
+        row["prophet_w1"] = round(float(vals[min(4,  len(vals)-1)]), 2)
+        row["prophet_w2"] = round(float(vals[min(9,  len(vals)-1)]), 2)
+        row["prophet_m1"] = round(float(vals[min(19, len(vals)-1)]), 2)
+        row["prophet_m2"] = round(float(vals[min(39, len(vals)-1)]), 2)
+        row["prophet_m3"] = round(float(vals[min(59, len(vals)-1)]), 2)
         prophet_rows.append(row)
-        print(f"done ({time.time()-t1:.1f}s)  D+1: ₹{vals[0]:.2f}")
+        print(f"done ({time.time()-t1:.1f}s)  D+1:₹{vals[0]:.2f}  1M:₹{vals[min(19,len(vals)-1)]:.2f}  3M:₹{vals[min(59,len(vals)-1)]:.2f}")
     else:
         print("SKIPPED (insufficient data)")
 
